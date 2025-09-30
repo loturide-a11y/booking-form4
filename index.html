@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>即刻預約表單</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+<body>
+  <h2>即刻預約</h2>
+
+  <form id="bookingForm">
+    <label>姓名：<input type="text" name="name" required></label><br><br>
+    
+    <label>預約項目：
+      <select name="service" required>
+        <option value="剪髮">剪髮</option>
+        <option value="燙髮">燙髮</option>
+        <option value="染髮">染髮</option>
+      </select>
+    </label><br><br>
+
+    <!-- 隱藏欄位，存放 LINE ID -->
+    <input type="hidden" name="lineId" id="lineId">
+
+    <button type="submit">送出預約</button>
+  </form>
+
+  <p id="msg"></p>
+
+  <script>
+    // 初始化 LIFF SDK
+    document.addEventListener("DOMContentLoaded", function () {
+      liff.init({ liffId: "2008162672-zkdn5a4g" }) // ← 這裡填上你剛剛建立的 LIFF ID
+        .then(() => {
+          if (!liff.isLoggedIn()) {
+            liff.login(); // 如果沒登入，導向 LINE 授權登入
+          } else {
+            return liff.getProfile(); // 拿到 userId
+          }
+        })
+        .then(profile => {
+          document.getElementById("lineId").value = profile.userId;
+        })
+        .catch(err => {
+          document.getElementById("msg").innerText = "LIFF 初始化錯誤：" + err;
+        });
+
+      // 表單送出時
+      document.getElementById("bookingForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+
+        fetch("https://script.google.com/macros/s/AKfycbycbXo2NFSdQP2GBXqx7cMuH71clee5PDxtj5jLDSNpXEmhTvKIlzWOEVpyNvTmZZk/exec", {
+          method: "POST",
+          body: formData
+        })
+        .then(response => response.text())
+        .then(data => {
+          document.getElementById("msg").innerText = "預約成功，謝謝您！";
+          liff.closeWindow(); // 關閉 LIFF
+        })
+        .catch(error => {
+          document.getElementById("msg").innerText = "送出失敗：" + error;
+        });
+      });
+    });
+  </script>
+</body>
+</html>
